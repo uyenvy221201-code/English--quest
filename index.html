@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>English Quest</title>
+<style>
+:root{--blue:#4778e8;--purple:#8064d9;--ink:#26324b;--muted:#68758c;--bg:#f4f6ff;--line:#e4e8f3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:16px system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
+header{background:linear-gradient(115deg,#4778e8,#8764d8);color:white;padding:22px max(18px,calc((100% - 980px)/2))}
+header h1{margin:0;font-size:26px}header p{margin:5px 0 0;opacity:.9}
+main{max-width:980px;margin:22px auto;padding:0 16px}.card{background:white;border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px;box-shadow:0 5px 18px #253b6910}
+h2{margin:0 0 14px;font-size:20px}label{display:block;font-weight:650;margin:12px 0 6px}
+input,select,textarea{width:100%;border:1px solid #d8deed;border-radius:11px;padding:12px;font:inherit;background:white;color:var(--ink)}
+textarea{min-height:150px;resize:vertical}
+button{border:0;border-radius:12px;padding:12px 17px;background:var(--blue);color:white;font:inherit;font-weight:700;cursor:pointer;margin:10px 6px 0 0}
+button.secondary{background:#eef1fb;color:#40527c}button:disabled{opacity:.5}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.muted{color:var(--muted);font-size:14px}.hidden{display:none!important}.avatars{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.avatar{font-size:27px;border:2px solid var(--line);border-radius:13px;padding:8px;background:white;cursor:pointer}.avatar.active{border-color:var(--blue);background:#edf2ff}
+.status{padding:12px;border-radius:12px;background:#f1f5ff;margin-top:12px;white-space:pre-wrap}.success{background:#ecf9f1}.error{background:#fff0f0}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}nav button{margin:0}
+footer{text-align:center;color:var(--muted);padding:20px;font-size:13px}
+</style>
+</head>
+<body>
+<header><h1>🌟 English Quest</h1><p>Learn • Play • Level Up</p></header>
+<main>
+<section class="card" id="login">
+<h2>🎒 Student Sign in</h2>
+<p class="muted">Chọn lớp, tên và avatar để bắt đầu học.</p>
+<div class="row"><div><label for="classSelect">Lớp</label><select id="classSelect"><option value="">Chọn lớp</option></select></div><div><label for="studentSelect">Tên học sinh</label><select id="studentSelect" disabled><option value="">Chọn tên</option></select></div></div>
+<label>Chọn avatar</label><div class="avatars" id="avatars"></div>
+<button id="studentEnter">Vào học</button><button class="secondary" id="showTeacher">Teacher Sign in</button>
+<div id="loginStatus" class="status hidden"></div>
+</section>
+<section class="card hidden" id="studentHome">
+<nav><button data-tab="home">Trang chủ</button><button data-tab="writing">AI Writing</button><button class="secondary" id="logout">Đăng xuất</button></nav>
+<div id="homeTab"><h2>Chào mừng đến English Quest! 🎉</h2><p id="studentWelcome"></p><p class="muted">Khu vực Grammar & Vocabulary sẽ hiển thị khi giáo viên xuất bản nội dung.</p><div class="row"><div class="card"><b>⭐ XP</b><h2 id="xp">0</h2></div><div class="card"><b>🪙 Coins</b><h2 id="coins">0</h2></div><div class="card"><b>🏅 Badges</b><h2 id="badges">0</h2></div></div></div>
+<div id="writingTab" class="hidden"><h2>✍️ AI Writing</h2><label for="writingPrompt">Đề bài</label><input id="writingPrompt" placeholder="Ví dụ: Write about your favourite hobby."><label for="writingText">Bài viết của em</label><textarea id="writingText" placeholder="Write your paragraph here..."></textarea><button id="gradeBtn">Gửi bài để chấm</button><div id="writingResult" class="status hidden"></div><p class="muted">AI Writing cần được cấu hình Gemini API trên máy chủ trước khi sử dụng.</p></div>
+</section>
+<section class="card hidden" id="teacher">
+<h2>🔐 Teacher Sign in</h2><p class="muted">Giáo viên chỉ cần nhập mã truy cập.</p><label for="teacherCode">Mã giáo viên</label><input id="teacherCode" type="password" inputmode="numeric" placeholder="Nhập mã giáo viên"><button id="teacherEnter">Đăng nhập</button><button class="secondary" id="backStudent">Quay lại</button><div id="teacherStatus" class="status hidden"></div>
+<div id="teacherPanel" class="hidden"><h2>Teacher Dashboard</h2><p>Đăng nhập thành công. Khu vực quản lý lớp và import đề sẽ được kết nối với cơ sở dữ liệu ở bước cấu hình tiếp theo.</p><button class="secondary" id="teacherLogout">Đăng xuất</button></div>
+</section>
+</main><footer>English Quest · Global Success 6–9</footer>
+<script>
+const $=id=>document.getElementById(id);let avatar='🐰',studentSession=null,teacherSession=null;
+const avatarList=['🐰','🐱','🐼','🦊','🐻','🐸','🐯','🐨'];
+avatarList.forEach(a=>{let b=document.createElement('button');b.className='avatar'+(a===avatar?' active':'');b.textContent=a;b.type='button';b.onclick=()=>{avatar=a;document.querySelectorAll('.avatar').forEach(x=>x.classList.toggle('active',x.textContent===a))};$('avatars').append(b)});
+function msg(id,text,error=false){$(id).textContent=text;$(id).classList.remove('hidden','error','success');$(id).classList.add(error?'error':'success')}
+async function api(path,body){let r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let d=await r.json();if(!r.ok)throw Error(d.error||'Có lỗi xảy ra');return d}
+$('showTeacher').onclick=()=>{$('login').classList.add('hidden');$('teacher').classList.remove('hidden')};
+$('backStudent').onclick=()=>{$('teacher').classList.add('hidden');$('login').classList.remove('hidden')};
+$('studentEnter').onclick=()=>msg('loginStatus','Đăng nhập học sinh sẽ hoạt động sau khi cấu hình Supabase và nhập danh sách lớp/học sinh.',true);
+$('teacherEnter').onclick=async()=>{try{let d=await api('/api/teacher-login',{code:$('teacherCode').value});teacherSession=d.token;$('teacherPanel').classList.remove('hidden');msg('teacherStatus','Đăng nhập thành công!')}catch(e){msg('teacherStatus',e.message,true)}};
+$('teacherLogout').onclick=()=>{teacherSession=null;$('teacherPanel').classList.add('hidden');$('teacherCode').value=''};
+$('gradeBtn').onclick=async()=>{if(!studentSession){msg('writingResult','Bạn cần đăng nhập học sinh trước khi gửi bài.',true);return}try{$('gradeBtn').disabled=true;msg('writingResult','Đang gửi bài và chờ AI chấm...');let d=await api('/api/grade-writing',{token:studentSession,prompt:$('writingPrompt').value,text:$('writingText').value});msg('writingResult',JSON.stringify(d.result,null,2))}catch(e){msg('writingResult',e.message,true)}finally{$('gradeBtn').disabled=false}};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{let t=b.dataset.tab;$('homeTab').classList.toggle('hidden',t!=='home');$('writingTab').classList.toggle('hidden',t!=='writing')});
+$('logout').onclick=()=>{$('studentHome').classList.add('hidden');$('login').classList.remove('hidden');studentSession=null};
+</script></body></html>
